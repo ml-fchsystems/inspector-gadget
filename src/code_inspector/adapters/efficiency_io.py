@@ -3,6 +3,7 @@ import math
 import os
 import sys
 import tempfile
+import types
 from collections.abc import Iterable, Iterator, Mapping
 from pathlib import Path
 
@@ -45,7 +46,13 @@ def deep_sizeof(obj: object) -> int:
         ):
             stack.extend(current)
 
-        if isinstance(current, type):
+        if isinstance(
+            current,
+            type
+            | types.ModuleType
+            | types.FunctionType
+            | types.BuiltinFunctionType,
+        ):
             continue
 
         obj_dict = getattr(current, "__dict__", None)
@@ -68,8 +75,14 @@ def deep_sizeof(obj: object) -> int:
             for slot_name in slot_names:
                 if slot_name in ("__dict__", "__weakref__"):
                     continue
+                attr_name = (
+                    f"_{cls.__name__.lstrip('_')}{slot_name}"
+                    if slot_name.startswith("__")
+                    and not slot_name.endswith("__")
+                    else slot_name
+                )
                 try:
-                    slot_value = getattr(current, slot_name)
+                    slot_value = getattr(current, attr_name)
                 except AttributeError:
                     continue
                 stack.append(slot_value)

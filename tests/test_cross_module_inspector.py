@@ -17,6 +17,7 @@ from code_inspector.core.cross_module_inspector import (
     EffectivenessReportProtocol,
     EfficiencyReportProtocol,
     InspectionContext,
+    InspectorThresholds,
     ReliabilityReportProtocol,
     Verdict,
     ViolationCode,
@@ -535,3 +536,99 @@ def test_count_overflow_context_validation_and_jcs_fuzz(tmp_path: Path) -> None:
     bool_res = verify_audit_jsonl(bad_ledger)
     assert bool_res.valid is False
     assert bool_res.first_corrupt_seq == 0
+
+
+def test_remaining_violation_codes_thresholds_and_hostile_ledgers(
+    tmp_path: Path,
+) -> None:
+    # XMI-REL-002 + XMI-EFF-002 (WARN)
+    warn_verdict = inspect_cross_module(
+        reliability=ReliabilityReport(
+            ok=True, violations=("advisory_note",), quarantined_count=0
+        ),
+        efficiency=_EffStub(
+            ok=True,
+            violations=("soft_warn",),
+            budget_utilization_ratio=0.88,
+            throughput_ratio=0.92,
+        ),
+        effectiveness=_EfxStub(
+            ok=True,
+            violations=(),
+            precision=0.95,
+            recall=0.95,
+            golden_match_score=0.95,
+        ),
+        context=InspectionContext(run_id="run-warn", total_records=1000),
+    )
+    assert warn_verdict.verdict is Verdict.WARN
+    assert [v.code for v in warn_verdict.violations] == [
+        ViolationCode.UPSTREAM_RELIABILITY_VIOLATIONS,
+        ViolationCode.UPSTREAM_EFFICIENCY_VIOLATIONS,
+    ]
+
+    # XMI-QRN-102 + XMI-EFF-001 + XMI-EFX-001 (FAIL)
+    fail_verdict = inspect_cross_module(
+        reliability=ReliabilityReport(
+            ok=True, violations=(), quarantined_count=150
+        ),
+        efficiency=_EffStub(
+            ok=False,
+            violations=("budget_breach",),
+            budget_utilization_ratio=1.10,
+            throughput_ratio=0.65,
+        ),
+        effectiveness=_EfxStub(
+            ok=False,
+            violations=("recall_drop",),
+            precision=0.75,
+            recall=0.75,
+            golden_match_score=0.75,
+        ),
+        context=InspectionContext(run_id="run-fail", total_records=1000),
+    )
+    assert fail_verdict.verdict is Verdict.FAIL
+    assert [v.code for v in fail_verdict.violations] == [
+        ViolationCode.QUARANTINE_RATE_FAIL,
+        ViolationCode.UPSTREAM_EFFICIENCY_FAIL,
+        ViolationCode.UPSTREAM_EFFECTIVENESS_FAIL,
+    ]
+
+    # Threshold validation guards
+    with pytest.raises(ValueError, match="sum to 1.0"):
+        InspectorThresholds(weight_reliability=0.5, weight_efficiency=0.5)
+    with pytest.raises(ValueError, match="max_quarantine_rate_warn"):
+        InspectorThresholds(
+            max_quarantine_rate_warn=0.20, max_quarantine_rate_fail=0.10
+        )
+    with pytest.raises(ValueError, match="min_precision_warn"):
+        InspectorThresholds(min_precision_warn=float("nan"))
+
+    # Hostile ledger with NaN token and oversized integer must return valid=False
+    nan_ledger = tmp_path / "nan.jsonl"
+    nan_ledger.write_text('{"seq": 0, "payload": {"x": NaN}}\n', encoding="utf-8")
+    nan_res = verify_audit_jsonl(nan_ledger)
+    assert nan_res.valid is False
+    assert nan_res.first_corrupt_seq == 0
+
+    big_int_ledger = tmp_path / "bigint.jsonl"
+    big_int_ledger.write_text(
+        json.dumps(
+            {
+                "schema_version": "1.0.0",
+                "event_id": "0193f5a0-0000-7000-8000-000000000088",
+                "timestamp_utc": "2026-12-15T10:00:00Z",
+                "seq": 0,
+                "prev_hash": "0" * 64,
+                "payload_sha256": "jcs-sha256-v1:" + ("0" * 64),
+                "curr_hash": "0" * 64,
+                "hash_alg": "jcs-sha256-v1",
+                "payload": {"huge": 2**64},
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    big_res = verify_audit_jsonl(big_int_ledger)
+    assert big_res.valid is False
+    assert big_res.first_corrupt_seq == 0

@@ -402,3 +402,17 @@ def test_collect_efficiency_input_and_write_report_json(tmp_path: Path) -> None:
             "severity": "ERROR",
         }
     ]
+
+
+def test_deep_sizeof_private_slots_and_module_guard() -> None:
+    payload = "z" * 300
+
+    class PrivateSlotted:
+        __slots__ = ("__hidden",)
+
+        def __init__(self, data: str) -> None:
+            self.__hidden = data
+
+    obj = PrivateSlotted(payload)
+    assert deep_sizeof(obj) >= sys.getsizeof(obj) + sys.getsizeof(payload)
+    assert deep_sizeof(sys) == sys.getsizeof(sys)

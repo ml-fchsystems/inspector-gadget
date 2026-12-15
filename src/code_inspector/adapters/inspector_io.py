@@ -7,7 +7,7 @@ import tempfile
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, NoReturn
 
 from code_inspector.core.cross_module_inspector import (
     SCHEMA_VERSION,
@@ -78,6 +78,10 @@ def adapt_effectiveness_report(
         recall=float(metrics.defect_detection_rate),
         golden_match_score=float(metrics.semantic_preservation_expected),
     )
+
+
+def _reject_json_constant(token: str) -> NoReturn:
+    raise ValueError(f"Non-standard JSON constant not permitted: {token}")
 
 
 def _compute_entry_hash(
@@ -156,12 +160,17 @@ def append_audit_jsonl(
         fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
         try:
             fh.seek(0)
-            lines = [line for line in fh.read().splitlines() if line.strip()]
+            raw_content = fh.read()
+            if raw_content and not raw_content.endswith("\n"):
+                raise ValueError("Corrupt ledger: missing trailing newline")
+            lines = [line for line in raw_content.splitlines() if line.strip()]
             if not lines:
                 seq = 0
                 prev_hash = _GENESIS_PREV_HASH
             else:
-                last_obj = json.loads(lines[-1])
+                last_obj = json.loads(
+                    lines[-1], parse_constant=_reject_json_constant
+                )
                 if not isinstance(last_obj, dict):
                     raise ValueError("Corrupt ledger: last entry is not object")
                 last_seq = last_obj.get("seq")
@@ -254,14 +263,14 @@ def verify_audit_jsonl(
     expected_prev_hash = _GENESIS_PREV_HASH
     for idx, line in enumerate(lines):
         try:
-            entry = json.loads(line)
-        except json.JSONDecodeError as exc:
+            entry = json.loads(line, parse_constant=_reject_json_constant)
+        except (json.JSONDecodeError, ValueError) as exc:
             return AuditVerificationResult(
                 valid=False,
                 event_count=idx,
                 head_hash=expected_prev_hash,
                 first_corrupt_seq=idx,
-                error_reason=f"Invalid JSON at seq {idx}: {exc.msg}",
+                error_reason=f"Invalid JSON at seq {idx}: {exc}",
             )
 
         if not isinstance(entry, dict):
@@ -334,7 +343,16 @@ def verify_audit_jsonl(
                 error_reason=f"payload at seq {idx} is not a JSON object.",
             )
 
-        recomputed_payload_digest = sha256_jcs_digest(payload)
+        try:
+            recomputed_payload_digest = sha256_jcs_digest(payload)
+        except ValueError as exc:
+            return AuditVerificationResult(
+                valid=False,
+                event_count=idx,
+                head_hash=expected_prev_hash,
+                first_corrupt_seq=idx,
+                error_reason=f"Payload canonicalization failed at seq {idx}: {exc}",
+            )
         if not isinstance(
             entry["payload_sha256"], str
         ) or not hmac.compare_digest(
@@ -351,12 +369,30 @@ def verify_audit_jsonl(
         norm_inputs = payload.get("normalized_inputs")
         inner_input_digest = payload.get("input_digest")
         inner_verdict_digest = payload.get("verdict_digest")
-        if (
-            not isinstance(norm_inputs, dict)
-            or not isinstance(inner_input_digest, str)
-            or not hmac.compare_digest(
-                inner_input_digest, sha256_jcs_digest(norm_inputs)
+        try:
+            expected_inner_input = (
+                sha256_jcs_digest(norm_inputs)
+                if isinstance(norm_inputs, dict)
+                else None
             )
+            verdict_body = {
+                k: v for k, v in payload.items() if k != "verdict_digest"
+            }
+            expected_inner_verdict = sha256_jcs_digest(verdict_body)
+        except ValueError as exc:
+            return AuditVerificationResult(
+                valid=False,
+                event_count=idx,
+                head_hash=expected_prev_hash,
+                first_corrupt_seq=idx,
+                error_reason=(
+                    f"Inner digest canonicalization failed at seq {idx}: {exc}"
+                ),
+            )
+        if (
+            expected_inner_input is None
+            or not isinstance(inner_input_digest, str)
+            or not hmac.compare_digest(inner_input_digest, expected_inner_input)
         ):
             return AuditVerificationResult(
                 valid=False,
@@ -365,13 +401,10 @@ def verify_audit_jsonl(
                 first_corrupt_seq=idx,
                 error_reason=f"Inner input_digest mismatch at seq {idx}.",
             )
-        verdict_body = {
-            k: v for k, v in payload.items() if k != "verdict_digest"
-        }
         if not isinstance(
             inner_verdict_digest, str
         ) or not hmac.compare_digest(
-            inner_verdict_digest, sha256_jcs_digest(verdict_body)
+            inner_verdict_digest, expected_inner_verdict
         ):
             return AuditVerificationResult(
                 valid=False,
@@ -382,7 +415,16 @@ def verify_audit_jsonl(
             )
 
         body = {k: v for k, v in entry.items() if k != "curr_hash"}
-        recomputed_curr_hash = _compute_entry_hash(body, hmac_key)
+        try:
+            recomputed_curr_hash = _compute_entry_hash(body, hmac_key)
+        except ValueError as exc:
+            return AuditVerificationResult(
+                valid=False,
+                event_count=idx,
+                head_hash=expected_prev_hash,
+                first_corrupt_seq=idx,
+                error_reason=f"Entry canonicalization failed at seq {idx}: {exc}",
+            )
         curr_hash = entry["curr_hash"]
         if not isinstance(curr_hash, str) or not hmac.compare_digest(
             curr_hash, recomputed_curr_hash

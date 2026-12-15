@@ -625,3 +625,20 @@ def test_fixture_id_mismatch_snan_and_cross_bucket_overlap() -> None:
     assert ViolationCode.EFF_ROW_DUPLICATE in {
         v.code for v in overlap_report.violations
     }
+
+
+def test_json_loader_rejects_mismatched_id_and_nan(tmp_path: Path) -> None:
+    loader = JsonGoldenFixtureLoader(tmp_path)
+    (tmp_path / "mismatched.json").write_text(
+        json.dumps({"fixture_id": "other", "expected_valid": []}),
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="Embedded fixture_id"):
+        loader.load_fixture(FixtureId("mismatched"))
+
+    (tmp_path / "has_nan.json").write_text(
+        '{"expected_valid": [{"row_id": "r1", "fields": {"x": NaN}}]}',
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="Non-standard JSON constant"):
+        loader.load_fixture(FixtureId("has_nan"))

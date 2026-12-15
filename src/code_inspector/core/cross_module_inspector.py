@@ -137,6 +137,127 @@ class InspectorThresholds:
     weight_efficiency: float = 0.25
     weight_effectiveness: float = 0.40
 
+    def __post_init__(self) -> None:
+        unit_fields = (
+            ("max_quarantine_rate_warn", self.max_quarantine_rate_warn),
+            ("max_quarantine_rate_fail", self.max_quarantine_rate_fail),
+            ("min_precision_warn", self.min_precision_warn),
+            ("min_precision_fail", self.min_precision_fail),
+            ("min_recall_warn", self.min_recall_warn),
+            ("min_recall_fail", self.min_recall_fail),
+            ("min_golden_match_warn", self.min_golden_match_warn),
+            ("min_golden_match_fail", self.min_golden_match_fail),
+            (
+                "gaming_effectiveness_recall_floor",
+                self.gaming_effectiveness_recall_floor,
+            ),
+            (
+                "gaming_effectiveness_golden_floor",
+                self.gaming_effectiveness_golden_floor,
+            ),
+            (
+                "masked_eff_quarantine_rate_floor",
+                self.masked_eff_quarantine_rate_floor,
+            ),
+            ("surplus_quality_floor", self.surplus_quality_floor),
+            ("surplus_quality_fail_floor", self.surplus_quality_fail_floor),
+            (
+                "max_precision_recall_gap_warn",
+                self.max_precision_recall_gap_warn,
+            ),
+            (
+                "max_precision_recall_gap_fail",
+                self.max_precision_recall_gap_fail,
+            ),
+            ("weight_reliability", self.weight_reliability),
+            ("weight_efficiency", self.weight_efficiency),
+            ("weight_effectiveness", self.weight_effectiveness),
+        )
+        for name, value in unit_fields:
+            if not math.isfinite(value) or not (0.0 <= value <= 1.0):
+                raise ValueError(f"{name} must be finite and in [0.0, 1.0]")
+
+        non_neg_floats = (
+            ("max_budget_utilization_warn", self.max_budget_utilization_warn),
+            ("max_budget_utilization_fail", self.max_budget_utilization_fail),
+            ("min_throughput_ratio_warn", self.min_throughput_ratio_warn),
+            ("min_throughput_ratio_fail", self.min_throughput_ratio_fail),
+            (
+                "gaming_efficiency_budget_ceiling",
+                self.gaming_efficiency_budget_ceiling,
+            ),
+            (
+                "gaming_efficiency_throughput_floor",
+                self.gaming_efficiency_throughput_floor,
+            ),
+            ("masked_eff_budget_ceiling", self.masked_eff_budget_ceiling),
+            ("masked_eff_throughput_floor", self.masked_eff_throughput_floor),
+            ("surplus_budget_ceiling", self.surplus_budget_ceiling),
+        )
+        for name, value in non_neg_floats:
+            if not math.isfinite(value) or value < 0.0:
+                raise ValueError(f"{name} must be finite and >= 0.0")
+
+        if (
+            self.max_quarantine_count_warn_no_total < 0
+            or self.max_quarantine_count_fail_no_total < 0
+        ):
+            raise ValueError("quarantine count thresholds must be >= 0")
+
+        order_checks = (
+            (
+                self.max_quarantine_rate_warn <= self.max_quarantine_rate_fail,
+                "max_quarantine_rate_warn must be <= max_quarantine_rate_fail",
+            ),
+            (
+                self.max_quarantine_count_warn_no_total
+                <= self.max_quarantine_count_fail_no_total,
+                "max_quarantine_count_warn_no_total must be <= fail threshold",
+            ),
+            (
+                self.max_budget_utilization_warn
+                <= self.max_budget_utilization_fail,
+                "max_budget_utilization_warn must be <= fail threshold",
+            ),
+            (
+                self.min_throughput_ratio_fail
+                <= self.min_throughput_ratio_warn,
+                "min_throughput_ratio_fail must be <= warn threshold",
+            ),
+            (
+                self.min_precision_fail <= self.min_precision_warn,
+                "min_precision_fail must be <= min_precision_warn",
+            ),
+            (
+                self.min_recall_fail <= self.min_recall_warn,
+                "min_recall_fail must be <= min_recall_warn",
+            ),
+            (
+                self.min_golden_match_fail <= self.min_golden_match_warn,
+                "min_golden_match_fail must be <= min_golden_match_warn",
+            ),
+            (
+                self.surplus_quality_fail_floor <= self.surplus_quality_floor,
+                "surplus_quality_fail_floor must be <= surplus_quality_floor",
+            ),
+            (
+                self.max_precision_recall_gap_warn
+                <= self.max_precision_recall_gap_fail,
+                "max_precision_recall_gap_warn must be <= fail threshold",
+            ),
+        )
+        for ok, msg in order_checks:
+            if not ok:
+                raise ValueError(msg)
+
+        weight_sum = (
+            self.weight_reliability
+            + self.weight_efficiency
+            + self.weight_effectiveness
+        )
+        if not math.isclose(weight_sum, 1.0, abs_tol=1e-9):
+            raise ValueError("Inspector weights must sum to 1.0")
+
 
 DEFAULT_THRESHOLDS = InspectorThresholds()
 

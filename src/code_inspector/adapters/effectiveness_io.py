@@ -2,6 +2,7 @@ import json
 import os
 import tempfile
 from pathlib import Path
+from typing import NoReturn
 
 from code_inspector.core.effectiveness import (
     DefectClass,
@@ -13,6 +14,10 @@ from code_inspector.core.effectiveness import (
     GoldenValidRow,
     RowId,
 )
+
+
+def _reject_json_constant(token: str) -> NoReturn:
+    raise ValueError(f"Non-standard JSON constant not permitted: {token}")
 
 
 def _parse_fields(raw: object, context: str) -> dict[str, FieldValue]:
@@ -49,9 +54,17 @@ class JsonGoldenFixtureLoader:
         if target.parent != self._fixtures_dir:
             raise ValueError(f"Fixture path escapes base dir: {fixture_id!r}")
 
-        raw_data: object = json.loads(target.read_text(encoding="utf-8"))
+        raw_data: object = json.loads(
+            target.read_text(encoding="utf-8"),
+            parse_constant=_reject_json_constant,
+        )
         if not isinstance(raw_data, dict):
             raise ValueError("Fixture JSON root must be an object")
+        embedded_id = raw_data.get("fixture_id")
+        if embedded_id is not None and embedded_id != str(fixture_id):
+            raise ValueError(
+                f"Embedded fixture_id {embedded_id!r} != requested {fixture_id!r}"
+            )
 
         raw_valid = raw_data.get("expected_valid", [])
         raw_quar = raw_data.get("expected_quarantined", [])
