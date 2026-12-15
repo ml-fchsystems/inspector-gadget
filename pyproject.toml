@@ -33,4 +33,15 @@ line-length = 88
 target-version = "py314"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B", "SIM"]
+select = ["E", "F", "I", "UP", "B", "SIM", "PLW1514", "S105", "S106", "TID251"]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"ctypes".msg = "Do not import ctypes in pure core/; keep FFI inside adapters/."
+"os".msg = "Keep OS/filesystem calls in adapters/, not core/."
+"pathlib".msg = "Keep filesystem paths in adapters/, not core/."
+"subprocess".msg = "Keep subprocess calls in adapters/, not core/."
+"time".msg = "Do not use wall-clock time in deterministic core/."
+
+[tool.ruff.lint.per-file-ignores]
+"src/code_inspector/adapters/**" = ["TID251"]
+"tests/**" = ["TID251"]

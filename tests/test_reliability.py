@@ -23,6 +23,19 @@ def test_evaluate_batch_reliability_passing() -> None:
     )
 
 
+def test_evaluate_batch_reliability_empty_batch_passes() -> None:
+    report = evaluate_batch_reliability(
+        headers=["name", "email"],
+        valid_rows=[],
+        quarantined=[],
+    )
+    assert report == ReliabilityReport(
+        ok=True,
+        violations=(),
+        quarantined_count=0,
+    )
+
+
 def test_evaluate_batch_reliability_header_and_width_violations() -> None:
     empty_header_report = evaluate_batch_reliability(
         headers=[],
@@ -31,6 +44,14 @@ def test_evaluate_batch_reliability_header_and_width_violations() -> None:
     )
     assert empty_header_report.ok is False
     assert empty_header_report.violations == ("empty_headers", "row_width_mismatch")
+
+    blank_header_report = evaluate_batch_reliability(
+        headers=["name", "   "],
+        valid_rows=[["Alice", "x"]],
+        quarantined=[],
+    )
+    assert blank_header_report.ok is False
+    assert blank_header_report.violations == ("blank_header",)
 
     bad_header_report = evaluate_batch_reliability(
         headers=["First Name", "First Name"],
@@ -66,6 +87,16 @@ def test_evaluate_batch_reliability_quarantine_ratio_and_tuple_validation() -> N
     )
     assert invalid_quarantine_report.ok is False
     assert invalid_quarantine_report.violations == ("invalid_quarantine_record",)
+
+    for bad_ratio in (-0.1, 1.5, float("nan")):
+        bad_ratio_report = evaluate_batch_reliability(
+            headers=["name", "email"],
+            valid_rows=[["Alice", "alice@example.com"]],
+            quarantined=[],
+            max_quarantine_ratio=bad_ratio,
+        )
+        assert bad_ratio_report.ok is False
+        assert bad_ratio_report.violations == ("invalid_max_quarantine_ratio",)
 
 
 def test_write_quarantine_jsonl(tmp_path: Path) -> None:
