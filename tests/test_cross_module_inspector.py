@@ -1,4 +1,5 @@
 import json
+import random
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -466,3 +467,71 @@ def test_inspector_io_verdict_json_and_tamper_evident_audit_chain(
         ).valid
         is False
     )
+
+
+def test_count_overflow_context_validation_and_jcs_fuzz(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="run_id"):
+        InspectionContext(run_id="   ")
+    with pytest.raises(ValueError, match="policy_version"):
+        InspectionContext(run_id="ok", policy_version="")
+
+    overflow_verdict = inspect_cross_module(
+        reliability=ReliabilityReport(
+            ok=True, violations=(), quarantined_count=2**60
+        ),
+        efficiency=_EffStub(
+            ok=True,
+            violations=(),
+            budget_utilization_ratio=float("inf"),
+            throughput_ratio=1.0,
+        ),
+        effectiveness=_EfxStub(
+            ok=True,
+            violations=(),
+            precision=0.95,
+            recall=0.95,
+            golden_match_score=0.95,
+        ),
+        context=InspectionContext(run_id="run-overflow", total_records=2**64),
+    )
+    assert overflow_verdict.verdict is Verdict.FAIL
+    assert overflow_verdict.diagnostic_score == 0.0
+    assert _DIGEST_RE.match(overflow_verdict.verdict_digest)
+    assert all(
+        v.code is ViolationCode.INVALID_METRIC_DOMAIN
+        for v in overflow_verdict.violations
+    )
+    assert len(overflow_verdict.violations) == 3
+
+    rng = random.Random(20261215)
+    for _ in range(200):
+        sample = {
+            "a": rng.uniform(-1e12, 1e12),
+            "😀": rng.randint(-10_000_000, 10_000_000),
+            "": [0.0, -0.0, 1e-7, 1e21, rng.choice([True, False, None])],
+            "nested": {"b": rng.uniform(-1e-5, 1e-5), "s": "line\n\t\"quote\""},
+        }
+        encoded = canonicalize_jcs(sample)
+        assert canonicalize_jcs(json.loads(encoded.decode("utf-8"))) == encoded
+
+    bad_ledger = tmp_path / "bool_seq.jsonl"
+    bad_ledger.write_text(
+        json.dumps(
+            {
+                "schema_version": "1.0.0",
+                "event_id": "0193f5a0-0000-7000-8000-000000000099",
+                "timestamp_utc": "2026-12-15T10:00:00Z",
+                "seq": False,
+                "prev_hash": "0" * 64,
+                "payload_sha256": "jcs-sha256-v1:" + ("0" * 64),
+                "curr_hash": "0" * 64,
+                "hash_alg": "jcs-sha256-v1",
+                "payload": {},
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    bool_res = verify_audit_jsonl(bad_ledger)
+    assert bool_res.valid is False
+    assert bool_res.first_corrupt_seq == 0

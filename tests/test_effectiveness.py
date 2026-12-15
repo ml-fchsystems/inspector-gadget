@@ -591,3 +591,37 @@ def test_json_loader_protocol_and_atomic_report_writer(tmp_path: Path) -> None:
         "r2": ["currency"],
         "r3": ["price"],
     }
+
+
+def test_fixture_id_mismatch_snan_and_cross_bucket_overlap() -> None:
+    with pytest.raises(ValueError, match="Fixture ID mismatch"):
+        evaluate_effectiveness(FIXTURE_1_GOLDEN, FIXTURE_2_ACTUAL)
+
+    snan_golden = GoldenFixture(
+        fixture_id=FixtureId("fix_snan"),
+        expected_valid=(GoldenValidRow(RowId("r1"), {"v": Decimal("sNaN")}),),
+        expected_quarantined=(),
+    )
+    snan_actual = PipelineOutput(
+        fixture_id=FixtureId("fix_snan"),
+        actual_valid=(ActualValidRow(RowId("r1"), {"v": Decimal("NaN")}),),
+        actual_quarantined=(),
+    )
+    assert evaluate_effectiveness(snan_golden, snan_actual).passed is True
+
+    overlap_golden = GoldenFixture(
+        fixture_id=FixtureId("fix_overlap"),
+        expected_valid=(GoldenValidRow(RowId("r1"), {"v": 1}),),
+        expected_quarantined=(),
+    )
+    overlap_actual = PipelineOutput(
+        fixture_id=FixtureId("fix_overlap"),
+        actual_valid=(ActualValidRow(RowId("r1"), {"v": 1}),),
+        actual_quarantined=(RowId("r1"),),
+    )
+    overlap_report = evaluate_effectiveness(overlap_golden, overlap_actual)
+    assert overlap_report.passed is False
+    assert overlap_report.metrics.f1_score == DEC_ZERO
+    assert ViolationCode.EFF_ROW_DUPLICATE in {
+        v.code for v in overlap_report.violations
+    }

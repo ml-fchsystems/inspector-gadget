@@ -212,6 +212,12 @@ def _field_values_equal(expected: FieldValue, actual: FieldValue) -> bool:
         and math.isnan(actual)
     ):
         return True
+    if (
+        isinstance(expected, Decimal)
+        and isinstance(actual, Decimal)
+        and (expected.is_nan() or actual.is_nan())
+    ):
+        return expected.is_nan() and actual.is_nan()
     return expected == actual
 
 
@@ -237,6 +243,11 @@ def evaluate_effectiveness(
     thresholds: EffectivenessThresholds = DEFAULT_THRESHOLDS,
 ) -> EffectivenessReport:
     """Pure, deterministic evaluation of pipeline outputs against golden truth."""
+    if golden.fixture_id != actual.fixture_id:
+        raise ValueError(
+            f"Fixture ID mismatch: golden={golden.fixture_id!r} "
+            f"!= actual={actual.fixture_id!r}"
+        )
     expected_valid_by_id: dict[RowId, GoldenValidRow] = {}
     for valid_row in golden.expected_valid:
         if valid_row.row_id in expected_valid_by_id:
@@ -335,6 +346,7 @@ def evaluate_effectiveness(
             expected_defect_count == 0
             and len(g_all) == len(a_all)
             and missing_count == 0
+            and duplicate_count == 0
         )
         else DEC_ZERO
     )

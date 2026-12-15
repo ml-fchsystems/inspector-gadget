@@ -166,7 +166,7 @@ def append_audit_jsonl(
                     raise ValueError("Corrupt ledger: last entry is not object")
                 last_seq = last_obj.get("seq")
                 last_hash = last_obj.get("curr_hash")
-                if not isinstance(last_seq, int) or not isinstance(
+                if type(last_seq) is not int or not isinstance(
                     last_hash, str
                 ):
                     raise ValueError("Corrupt ledger: missing seq or curr_hash")
@@ -293,7 +293,7 @@ def verify_audit_jsonl(
                 error_reason=f"Entry at seq {idx} has unexpected schema keys.",
             )
 
-        if entry["seq"] != idx:
+        if type(entry["seq"]) is not int or entry["seq"] != idx:
             return AuditVerificationResult(
                 valid=False,
                 event_count=idx,
@@ -346,6 +346,39 @@ def verify_audit_jsonl(
                 head_hash=expected_prev_hash,
                 first_corrupt_seq=idx,
                 error_reason=f"payload_sha256 mismatch at seq {idx}.",
+            )
+
+        norm_inputs = payload.get("normalized_inputs")
+        inner_input_digest = payload.get("input_digest")
+        inner_verdict_digest = payload.get("verdict_digest")
+        if (
+            not isinstance(norm_inputs, dict)
+            or not isinstance(inner_input_digest, str)
+            or not hmac.compare_digest(
+                inner_input_digest, sha256_jcs_digest(norm_inputs)
+            )
+        ):
+            return AuditVerificationResult(
+                valid=False,
+                event_count=idx,
+                head_hash=expected_prev_hash,
+                first_corrupt_seq=idx,
+                error_reason=f"Inner input_digest mismatch at seq {idx}.",
+            )
+        verdict_body = {
+            k: v for k, v in payload.items() if k != "verdict_digest"
+        }
+        if not isinstance(
+            inner_verdict_digest, str
+        ) or not hmac.compare_digest(
+            inner_verdict_digest, sha256_jcs_digest(verdict_body)
+        ):
+            return AuditVerificationResult(
+                valid=False,
+                event_count=idx,
+                head_hash=expected_prev_hash,
+                first_corrupt_seq=idx,
+                error_reason=f"Inner verdict_digest mismatch at seq {idx}.",
             )
 
         body = {k: v for k, v in entry.items() if k != "curr_hash"}

@@ -147,6 +147,12 @@ class InspectionContext:
     total_records: int | None = None
     policy_version: str = "1.0.0"
 
+    def __post_init__(self) -> None:
+        if not self.run_id.strip():
+            raise ValueError("run_id must be non-empty")
+        if not self.policy_version.strip():
+            raise ValueError("policy_version must be non-empty")
+
 
 @dataclass(frozen=True, slots=True)
 class NormalizedInputs:
@@ -218,6 +224,12 @@ def _sanitize_float(value: float) -> float | str:
         return "NaN"
     if math.isinf(value):
         return "Infinity" if value > 0 else "-Infinity"
+    return value
+
+
+def _sanitize_int(value: int) -> int | str:
+    if not (-_MAX_SAFE_JCS_INT <= value <= _MAX_SAFE_JCS_INT):
+        return str(value)
     return value
 
 
@@ -346,7 +358,7 @@ def _serialize_normalized_inputs(inputs: NormalizedInputs) -> dict[str, Any]:
     return {
         "reliability_ok": inputs.reliability_ok,
         "reliability_violations": list(inputs.reliability_violations),
-        "quarantined_count": inputs.quarantined_count,
+        "quarantined_count": _sanitize_int(inputs.quarantined_count),
         "efficiency_ok": inputs.efficiency_ok,
         "efficiency_violations": list(inputs.efficiency_violations),
         "budget_utilization_ratio": _sanitize_float(
@@ -358,7 +370,11 @@ def _serialize_normalized_inputs(inputs: NormalizedInputs) -> dict[str, Any]:
         "precision": _sanitize_float(inputs.precision),
         "recall": _sanitize_float(inputs.recall),
         "golden_match_score": _sanitize_float(inputs.golden_match_score),
-        "total_records": inputs.total_records,
+        "total_records": (
+            _sanitize_int(inputs.total_records)
+            if inputs.total_records is not None
+            else None
+        ),
         "quarantine_rate": (
             _sanitize_float(inputs.quarantine_rate)
             if inputs.quarantine_rate is not None
@@ -461,25 +477,37 @@ def validate_domain_invariants(
 ) -> tuple[InspectorViolation, ...]:
     issues: list[InspectorViolation] = []
 
-    if inputs.quarantined_count < 0:
+    if (
+        inputs.quarantined_count < 0
+        or inputs.quarantined_count > _MAX_SAFE_JCS_INT
+    ):
         issues.append(
             InspectorViolation(
                 code=ViolationCode.INVALID_METRIC_DOMAIN,
                 severity=ViolationSeverity.FAIL,
                 domain=ViolationDomain.CROSS_MODULE,
-                message="quarantined_count must be non-negative.",
+                message=(
+                    "quarantined_count must be in "
+                    f"[0, {_MAX_SAFE_JCS_INT}]."
+                ),
                 evidence=(("quarantined_count", str(inputs.quarantined_count)),),
             )
         )
 
     if inputs.total_records is not None:
-        if inputs.total_records < 0:
+        if (
+            inputs.total_records < 0
+            or inputs.total_records > _MAX_SAFE_JCS_INT
+        ):
             issues.append(
                 InspectorViolation(
                     code=ViolationCode.INVALID_METRIC_DOMAIN,
                     severity=ViolationSeverity.FAIL,
                     domain=ViolationDomain.CROSS_MODULE,
-                    message="total_records must be non-negative.",
+                    message=(
+                        "total_records must be in "
+                        f"[0, {_MAX_SAFE_JCS_INT}]."
+                    ),
                     evidence=(("total_records", str(inputs.total_records)),),
                 )
             )
