@@ -41,17 +41,12 @@ def deep_sizeof(obj: object) -> int:
             for key, value in current.items():
                 stack.append(key)
                 stack.append(value)
-        elif isinstance(current, Iterable) and not isinstance(
-            current, Iterator
-        ):
+        elif isinstance(current, Iterable) and not isinstance(current, Iterator):
             stack.extend(current)
 
         if isinstance(
             current,
-            type
-            | types.ModuleType
-            | types.FunctionType
-            | types.BuiltinFunctionType,
+            type | types.ModuleType | types.FunctionType | types.BuiltinFunctionType,
         ):
             continue
 
@@ -67,9 +62,7 @@ def deep_sizeof(obj: object) -> int:
             if isinstance(raw_slots, str):
                 slot_names = (raw_slots,)
             elif isinstance(raw_slots, Iterable):
-                slot_names = tuple(
-                    name for name in raw_slots if isinstance(name, str)
-                )
+                slot_names = tuple(name for name in raw_slots if isinstance(name, str))
             else:
                 continue
             for slot_name in slot_names:
@@ -77,8 +70,7 @@ def deep_sizeof(obj: object) -> int:
                     continue
                 attr_name = (
                     f"_{cls.__name__.lstrip('_')}{slot_name}"
-                    if slot_name.startswith("__")
-                    and not slot_name.endswith("__")
+                    if slot_name.startswith("__") and not slot_name.endswith("__")
                     else slot_name
                 )
                 try:
@@ -134,12 +126,8 @@ def write_efficiency_report_json(
     payload: dict[str, object] = {
         "batch_id": report.batch_id,
         "metrics": {
-            "bytes_per_valid_record": _serialize_float(
-                metrics.bytes_per_valid_record
-            ),
-            "cells_per_valid_record": _serialize_float(
-                metrics.cells_per_valid_record
-            ),
+            "bytes_per_valid_record": _serialize_float(metrics.bytes_per_valid_record),
+            "cells_per_valid_record": _serialize_float(metrics.cells_per_valid_record),
             "memory_bytes_per_valid_record": _serialize_float(
                 metrics.memory_bytes_per_valid_record
             ),

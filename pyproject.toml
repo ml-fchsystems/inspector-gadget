@@ -1,9 +1,12 @@
 [project]
 name = "code-inspector"
-version = "0.1.0"
-description = "Deterministic Reliability, Efficiency, Effectiveness, and Cross-Module Inspector harness"
+version = "0.3.0"
+description = "Deterministic Reliability, Efficiency, Effectiveness, Cross-Module Inspector, and V3 Verification Harness"
 requires-python = ">=3.14"
 dependencies = []
+
+[project.scripts]
+code-inspector-v3 = "code_inspector.adapters.cli_v3:main"
 
 [dependency-groups]
 dev = [
@@ -23,10 +26,15 @@ packages = ["src/code_inspector"]
 python_version = "3.14"
 strict = true
 mypy_path = "src"
+warn_unreachable = true
+warn_unused_configs = true
+show_error_codes = true
+enable_error_code = ["exhaustive-match", "ignore-without-code"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
+xfail_strict = true
 
 [tool.ruff]
 line-length = 88
@@ -35,18 +43,41 @@ target-version = "py314"
 [tool.ruff.lint]
 preview = true
 explicit-preview-rules = true
-select = ["E", "F", "I", "UP", "B", "SIM", "PLW1514", "S105", "S106", "TID251"]
+select = [
+    "E",
+    "F",
+    "I",
+    "UP",
+    "B",
+    "SIM",
+    "PLW1514",
+    "S105",
+    "S106",
+    "TID251",
+    "TID252",
+    "PLC0415",
+    "INP001",
+    "TC004",
+    "TC005",
+]
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
 
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
 "ctypes".msg = "Do not import ctypes in pure core/; keep FFI inside adapters/."
 "datetime".msg = "Do not use ambient wall-clock datetime in deterministic core/."
+"importlib".msg = "Do not use dynamic importlib in pure core/; keep it in adapters/."
 "os".msg = "Keep OS/filesystem calls in adapters/, not core/."
 "pathlib".msg = "Keep filesystem paths in adapters/, not core/."
 "random".msg = "Do not use RNG in deterministic core/."
+"socket".msg = "Do not perform network I/O in pure core/."
 "subprocess".msg = "Keep subprocess calls in adapters/, not core/."
+"sys".msg = "Keep interpreter/process state in adapters/, not core/."
 "time".msg = "Do not use wall-clock time in deterministic core/."
 "tracemalloc".msg = "Keep runtime memory profiling in adapters/, not core/."
+"unittest.mock".msg = "Do not use unittest.mock; use explicit in-memory Protocol fakes."
 
 [tool.ruff.lint.per-file-ignores]
 "src/code_inspector/adapters/**" = ["TID251"]
-"tests/**" = ["TID251"]
+"tests/**" = ["TID251", "INP001"]

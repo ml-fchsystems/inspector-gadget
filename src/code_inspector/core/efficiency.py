@@ -129,22 +129,14 @@ def compute_efficiency_metrics(telemetry: EfficiencyInput) -> EfficiencyMetrics:
             memory_bytes_per_valid_record = 0.0
         else:
             quarantine_overhead_ratio = math.inf
-            bytes_per_valid_record = (
-                math.inf if telemetry.raw_input_bytes > 0 else 0.0
-            )
-            cells_per_valid_record = (
-                math.inf if telemetry.total_cells > 0 else 0.0
-            )
+            bytes_per_valid_record = math.inf if telemetry.raw_input_bytes > 0 else 0.0
+            cells_per_valid_record = math.inf if telemetry.total_cells > 0 else 0.0
             memory_bytes_per_valid_record = (
                 math.inf if telemetry.peak_object_bytes > 0 else 0.0
             )
     else:
-        quarantine_overhead_ratio = (
-            telemetry.quarantined_rows / telemetry.valid_rows
-        )
-        bytes_per_valid_record = (
-            telemetry.raw_input_bytes / telemetry.valid_rows
-        )
+        quarantine_overhead_ratio = telemetry.quarantined_rows / telemetry.valid_rows
+        bytes_per_valid_record = telemetry.raw_input_bytes / telemetry.valid_rows
         cells_per_valid_record = telemetry.total_cells / telemetry.valid_rows
         memory_bytes_per_valid_record = (
             telemetry.peak_object_bytes / telemetry.valid_rows
@@ -203,9 +195,7 @@ def _validate_input_invariants(
                 code=EfficiencyViolationCode.INVALID_INPUT,
                 severity=ViolationSeverity.ERROR,
                 metric_name="total_rows",
-                observed=float(
-                    telemetry.valid_rows + telemetry.quarantined_rows
-                ),
+                observed=float(telemetry.valid_rows + telemetry.quarantined_rows),
                 limit=float(telemetry.total_rows),
                 message=(
                     "valid_rows + quarantined_rows must equal total_rows "
@@ -256,8 +246,7 @@ def evaluate_efficiency(
                 observed=0.0,
                 limit=cfg.min_yield_ratio,
                 message=(
-                    "Batch produced 0 valid rows; "
-                    "100% of records were quarantined."
+                    "Batch produced 0 valid rows; 100% of records were quarantined."
                 ),
             )
         )
@@ -276,10 +265,7 @@ def evaluate_efficiency(
                     ),
                 )
             )
-        if (
-            metrics.quarantine_overhead_ratio - tol
-            > cfg.max_quarantine_overhead_ratio
-        ):
+        if metrics.quarantine_overhead_ratio - tol > cfg.max_quarantine_overhead_ratio:
             violations.append(
                 EfficiencyViolation(
                     code=EfficiencyViolationCode.HIGH_QUARANTINE_OVERHEAD,
@@ -295,10 +281,7 @@ def evaluate_efficiency(
                     ),
                 )
             )
-        if (
-            metrics.bytes_per_valid_record - tol
-            > cfg.max_bytes_per_valid_record
-        ):
+        if metrics.bytes_per_valid_record - tol > cfg.max_bytes_per_valid_record:
             violations.append(
                 EfficiencyViolation(
                     code=EfficiencyViolationCode.EXCESS_BYTES_PER_VALID,
@@ -313,10 +296,7 @@ def evaluate_efficiency(
                     ),
                 )
             )
-        if (
-            metrics.cells_per_valid_record - tol
-            > cfg.max_cells_per_valid_record
-        ):
+        if metrics.cells_per_valid_record - tol > cfg.max_cells_per_valid_record:
             violations.append(
                 EfficiencyViolation(
                     code=EfficiencyViolationCode.EXCESS_CELLS_PER_VALID,

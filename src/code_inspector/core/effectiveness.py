@@ -251,9 +251,7 @@ def evaluate_effectiveness(
     expected_valid_by_id: dict[RowId, GoldenValidRow] = {}
     for valid_row in golden.expected_valid:
         if valid_row.row_id in expected_valid_by_id:
-            raise ValueError(
-                f"Duplicate expected_valid row_id: {valid_row.row_id}"
-            )
+            raise ValueError(f"Duplicate expected_valid row_id: {valid_row.row_id}")
         expected_valid_by_id[valid_row.row_id] = valid_row
 
     expected_defect_by_id: dict[RowId, GoldenDefectRow] = {}
@@ -275,9 +273,7 @@ def evaluate_effectiveness(
     actual_valid_by_id: dict[RowId, ActualValidRow] = {}
     valid_counts: dict[RowId, int] = {}
     for actual_row in actual.actual_valid:
-        valid_counts[actual_row.row_id] = (
-            valid_counts.get(actual_row.row_id, 0) + 1
-        )
+        valid_counts[actual_row.row_id] = valid_counts.get(actual_row.row_id, 0) + 1
         if actual_row.row_id not in actual_valid_by_id:
             actual_valid_by_id[actual_row.row_id] = actual_row
 
@@ -364,20 +360,14 @@ def evaluate_effectiveness(
 
     rows_by_class: dict[DefectClass, list[RowId]] = {}
     for defect_row in golden.expected_quarantined:
-        rows_by_class.setdefault(defect_row.defect_class, []).append(
-            defect_row.row_id
-        )
+        rows_by_class.setdefault(defect_row.defect_class, []).append(defect_row.row_id)
     if thresholds.strict_class_coverage:
         covered_classes = sum(
-            1
-            for rids in rows_by_class.values()
-            if all(rid in tp_ids for rid in rids)
+            1 for rids in rows_by_class.values() if all(rid in tp_ids for rid in rids)
         )
     else:
         covered_classes = sum(
-            1
-            for rids in rows_by_class.values()
-            if any(rid in tp_ids for rid in rids)
+            1 for rids in rows_by_class.values() if any(rid in tp_ids for rid in rids)
         )
     inv_cov = safe_ratio(
         covered_classes,
@@ -441,9 +431,7 @@ def evaluate_effectiveness(
                 EffectivenessViolation(
                     code=ViolationCode.EFF_FALSE_QUARANTINE,
                     severity=Severity.ERROR,
-                    message=(
-                        f"Valid row {valid_row.row_id} was falsely quarantined."
-                    ),
+                    message=(f"Valid row {valid_row.row_id} was falsely quarantined."),
                     row_id=valid_row.row_id,
                 )
             )
@@ -456,9 +444,7 @@ def evaluate_effectiveness(
                 EffectivenessViolation(
                     code=ViolationCode.EFF_SEMANTIC_CORRUPTION,
                     severity=Severity.ERROR,
-                    message=(
-                        f"Valid row {rid} had corrupted fields: {bad_fields}."
-                    ),
+                    message=(f"Valid row {rid} had corrupted fields: {bad_fields}."),
                     row_id=rid,
                 )
             )
@@ -479,9 +465,7 @@ def evaluate_effectiveness(
                 EffectivenessViolation(
                     code=ViolationCode.EFF_ROW_MISSING,
                     severity=Severity.ERROR,
-                    message=(
-                        f"Expected defect row {defect_row.row_id} is missing."
-                    ),
+                    message=(f"Expected defect row {defect_row.row_id} is missing."),
                     row_id=defect_row.row_id,
                     defect_class=defect_row.defect_class,
                 )
@@ -502,9 +486,7 @@ def evaluate_effectiveness(
             EffectivenessViolation(
                 code=ViolationCode.EFF_ROW_DUPLICATE,
                 severity=Severity.ERROR,
-                message=(
-                    f"Duplicate or cross-bucket overlapping output row {rid}."
-                ),
+                message=(f"Duplicate or cross-bucket overlapping output row {rid}."),
                 row_id=rid,
             )
         )

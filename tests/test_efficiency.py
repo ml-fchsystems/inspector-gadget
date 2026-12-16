@@ -199,12 +199,9 @@ def test_doc4_golden_fixtures(fx: EfficiencyFixture) -> None:
     assert report.batch_id == fx.telemetry.batch_id
     assert report.passed is fx.expected_passed
     assert report.metrics == fx.expected_metrics
-    assert (
-        tuple(v.code for v in report.violations) == fx.expected_violation_codes
-    )
+    assert tuple(v.code for v in report.violations) == fx.expected_violation_codes
     assert all(
-        isinstance(v, EfficiencyViolation)
-        and v.severity is ViolationSeverity.ERROR
+        isinstance(v, EfficiencyViolation) and v.severity is ViolationSeverity.ERROR
         for v in report.violations
     )
 
@@ -394,8 +391,7 @@ def test_collect_efficiency_input_and_write_report_json(tmp_path: Path) -> None:
             "code": "EFF_ZERO_YIELD",
             "limit": 0.8,
             "message": (
-                "Batch produced 0 valid rows; "
-                "100% of records were quarantined."
+                "Batch produced 0 valid rows; 100% of records were quarantined."
             ),
             "metric_name": "yield_ratio",
             "observed": 0.0,

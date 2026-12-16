@@ -215,13 +215,11 @@ class InspectorThresholds:
                 "max_quarantine_count_warn_no_total must be <= fail threshold",
             ),
             (
-                self.max_budget_utilization_warn
-                <= self.max_budget_utilization_fail,
+                self.max_budget_utilization_warn <= self.max_budget_utilization_fail,
                 "max_budget_utilization_warn must be <= fail threshold",
             ),
             (
-                self.min_throughput_ratio_fail
-                <= self.min_throughput_ratio_warn,
+                self.min_throughput_ratio_fail <= self.min_throughput_ratio_warn,
                 "min_throughput_ratio_fail must be <= warn threshold",
             ),
             (
@@ -251,9 +249,7 @@ class InspectorThresholds:
                 raise ValueError(msg)
 
         weight_sum = (
-            self.weight_reliability
-            + self.weight_efficiency
-            + self.weight_effectiveness
+            self.weight_reliability + self.weight_efficiency + self.weight_effectiveness
         )
         if not math.isclose(weight_sum, 1.0, abs_tol=1e-9):
             raise ValueError("Inspector weights must sum to 1.0")
@@ -411,11 +407,7 @@ def _format_ecma_number(value: float) -> str:
         exp_val = n - 1
         exp_sign = "+" if exp_val >= 0 else "-"
         exp_str = f"e{exp_sign}{abs(exp_val)}"
-        body = (
-            f"{digits}{exp_str}"
-            if k == 1
-            else f"{digits[0]}.{digits[1:]}{exp_str}"
-        )
+        body = f"{digits}{exp_str}" if k == 1 else f"{digits[0]}.{digits[1:]}{exp_str}"
 
     return f"{sign}{body}"
 
@@ -427,18 +419,14 @@ def _encode_jcs_value(value: Any) -> str:
         return "true" if value else "false"
     if isinstance(value, int):
         if not (-_MAX_SAFE_JCS_INT <= value <= _MAX_SAFE_JCS_INT):
-            raise ValueError(
-                f"Integer {value} exceeds RFC 8785 IEEE 754 safe range"
-            )
+            raise ValueError(f"Integer {value} exceeds RFC 8785 IEEE 754 safe range")
         return str(value)
     if isinstance(value, float):
         return _format_ecma_number(value)
     if isinstance(value, str):
         return _encode_jcs_string(value)
     if isinstance(value, bytes | bytearray | memoryview | set | frozenset):
-        raise ValueError(
-            f"Unsupported type for RFC 8785 JCS: {type(value).__name__}"
-        )
+        raise ValueError(f"Unsupported type for RFC 8785 JCS: {type(value).__name__}")
     if isinstance(value, list | tuple):
         return "[" + ",".join(_encode_jcs_value(item) for item in value) + "]"
     if isinstance(value, Mapping):
@@ -451,9 +439,7 @@ def _encode_jcs_value(value: Any) -> str:
             try:
                 sort_key = key.encode("utf-16-be")
             except UnicodeEncodeError as exc:
-                raise ValueError(
-                    "Lone UTF-16 surrogate in JCS object key"
-                ) from exc
+                raise ValueError("Lone UTF-16 surrogate in JCS object key") from exc
             entries.append((sort_key, key, item))
         entries.sort(key=lambda pair: pair[0])
         parts = [
@@ -461,9 +447,7 @@ def _encode_jcs_value(value: Any) -> str:
             for _, key, item in entries
         ]
         return "{" + ",".join(parts) + "}"
-    raise ValueError(
-        f"Unsupported type for RFC 8785 JCS: {type(value).__name__}"
-    )
+    raise ValueError(f"Unsupported type for RFC 8785 JCS: {type(value).__name__}")
 
 
 def canonicalize_jcs(value: Any) -> bytes:
@@ -482,9 +466,7 @@ def _serialize_normalized_inputs(inputs: NormalizedInputs) -> dict[str, Any]:
         "quarantined_count": _sanitize_int(inputs.quarantined_count),
         "efficiency_ok": inputs.efficiency_ok,
         "efficiency_violations": list(inputs.efficiency_violations),
-        "budget_utilization_ratio": _sanitize_float(
-            inputs.budget_utilization_ratio
-        ),
+        "budget_utilization_ratio": _sanitize_float(inputs.budget_utilization_ratio),
         "throughput_ratio": _sanitize_float(inputs.throughput_ratio),
         "effectiveness_ok": inputs.effectiveness_ok,
         "effectiveness_violations": list(inputs.effectiveness_violations),
@@ -546,9 +528,7 @@ def serialize_verdict_payload(verdict: CrossModuleVerdict) -> dict[str, Any]:
         "diagnostic_score": verdict.diagnostic_score,
         "input_digest": verdict.input_digest,
         "verdict_digest": verdict.verdict_digest,
-        "normalized_inputs": _serialize_normalized_inputs(
-            verdict.normalized_inputs
-        ),
+        "normalized_inputs": _serialize_normalized_inputs(verdict.normalized_inputs),
         "violations": _serialize_violations(verdict.violations),
         "conflicts": _serialize_conflicts(verdict.conflicts),
     }
@@ -582,9 +562,7 @@ def normalize_inputs(
         budget_utilization_ratio=float(efficiency.budget_utilization_ratio),
         throughput_ratio=float(efficiency.throughput_ratio),
         effectiveness_ok=bool(effectiveness.ok),
-        effectiveness_violations=tuple(
-            str(v) for v in effectiveness.violations
-        ),
+        effectiveness_violations=tuple(str(v) for v in effectiveness.violations),
         precision=float(effectiveness.precision),
         recall=float(effectiveness.recall),
         golden_match_score=float(effectiveness.golden_match_score),
@@ -598,37 +576,25 @@ def validate_domain_invariants(
 ) -> tuple[InspectorViolation, ...]:
     issues: list[InspectorViolation] = []
 
-    if (
-        inputs.quarantined_count < 0
-        or inputs.quarantined_count > _MAX_SAFE_JCS_INT
-    ):
+    if inputs.quarantined_count < 0 or inputs.quarantined_count > _MAX_SAFE_JCS_INT:
         issues.append(
             InspectorViolation(
                 code=ViolationCode.INVALID_METRIC_DOMAIN,
                 severity=ViolationSeverity.FAIL,
                 domain=ViolationDomain.CROSS_MODULE,
-                message=(
-                    "quarantined_count must be in "
-                    f"[0, {_MAX_SAFE_JCS_INT}]."
-                ),
+                message=(f"quarantined_count must be in [0, {_MAX_SAFE_JCS_INT}]."),
                 evidence=(("quarantined_count", str(inputs.quarantined_count)),),
             )
         )
 
     if inputs.total_records is not None:
-        if (
-            inputs.total_records < 0
-            or inputs.total_records > _MAX_SAFE_JCS_INT
-        ):
+        if inputs.total_records < 0 or inputs.total_records > _MAX_SAFE_JCS_INT:
             issues.append(
                 InspectorViolation(
                     code=ViolationCode.INVALID_METRIC_DOMAIN,
                     severity=ViolationSeverity.FAIL,
                     domain=ViolationDomain.CROSS_MODULE,
-                    message=(
-                        "total_records must be in "
-                        f"[0, {_MAX_SAFE_JCS_INT}]."
-                    ),
+                    message=(f"total_records must be in [0, {_MAX_SAFE_JCS_INT}]."),
                     evidence=(("total_records", str(inputs.total_records)),),
                 )
             )
@@ -687,14 +653,11 @@ def detect_cross_module_conflicts(
     conflicts: list[ConflictFinding] = []
 
     if (
-        inputs.budget_utilization_ratio
-        <= thresholds.gaming_efficiency_budget_ceiling
-        and inputs.throughput_ratio
-        >= thresholds.gaming_efficiency_throughput_floor
+        inputs.budget_utilization_ratio <= thresholds.gaming_efficiency_budget_ceiling
+        and inputs.throughput_ratio >= thresholds.gaming_efficiency_throughput_floor
         and (
             inputs.recall < thresholds.gaming_effectiveness_recall_floor
-            or inputs.golden_match_score
-            < thresholds.gaming_effectiveness_golden_floor
+            or inputs.golden_match_score < thresholds.gaming_effectiveness_golden_floor
         )
     ):
         conflicts.append(
@@ -725,8 +688,7 @@ def detect_cross_module_conflicts(
     if (
         inputs.quarantine_rate is not None
         and inputs.quarantine_rate >= thresholds.masked_eff_quarantine_rate_floor
-        and inputs.budget_utilization_ratio
-        <= thresholds.masked_eff_budget_ceiling
+        and inputs.budget_utilization_ratio <= thresholds.masked_eff_budget_ceiling
         and inputs.throughput_ratio >= thresholds.masked_eff_throughput_floor
     ):
         conflicts.append(
@@ -981,10 +943,7 @@ def inspect_cross_module(
                     )
                 )
     else:
-        if (
-            normalized.quarantined_count
-            > thresholds.max_quarantine_count_fail_no_total
-        ):
+        if normalized.quarantined_count > thresholds.max_quarantine_count_fail_no_total:
             violations.append(
                 InspectorViolation(
                     code=ViolationCode.QUARANTINE_RATE_FAIL,
@@ -1004,8 +963,7 @@ def inspect_cross_module(
                 )
             )
         elif (
-            normalized.quarantined_count
-            > thresholds.max_quarantine_count_warn_no_total
+            normalized.quarantined_count > thresholds.max_quarantine_count_warn_no_total
         ):
             violations.append(
                 InspectorViolation(
@@ -1042,14 +1000,12 @@ def inspect_cross_module(
 
     eff_fail = (
         not normalized.efficiency_ok
-        or normalized.budget_utilization_ratio
-        > thresholds.max_budget_utilization_fail
+        or normalized.budget_utilization_ratio > thresholds.max_budget_utilization_fail
         or normalized.throughput_ratio < thresholds.min_throughput_ratio_fail
     )
     eff_warn = (
         bool(normalized.efficiency_violations)
-        or normalized.budget_utilization_ratio
-        > thresholds.max_budget_utilization_warn
+        or normalized.budget_utilization_ratio > thresholds.max_budget_utilization_warn
         or normalized.throughput_ratio < thresholds.min_throughput_ratio_warn
     )
     if eff_fail:

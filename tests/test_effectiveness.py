@@ -32,36 +32,20 @@ from code_inspector.core.effectiveness import (
 FIXTURE_1_GOLDEN = GoldenFixture(
     fixture_id=FixtureId("fix_01_nominal_zero_defect"),
     expected_valid=(
-        GoldenValidRow(
-            RowId("r1"), {"id": 1, "sku": "A-100", "amount_cents": 1250}
-        ),
-        GoldenValidRow(
-            RowId("r2"), {"id": 2, "sku": "B-200", "amount_cents": 3000}
-        ),
-        GoldenValidRow(
-            RowId("r3"), {"id": 3, "sku": "C-300", "amount_cents": 0}
-        ),
-        GoldenValidRow(
-            RowId("r4"), {"id": 4, "sku": "D-400", "amount_cents": 9900}
-        ),
+        GoldenValidRow(RowId("r1"), {"id": 1, "sku": "A-100", "amount_cents": 1250}),
+        GoldenValidRow(RowId("r2"), {"id": 2, "sku": "B-200", "amount_cents": 3000}),
+        GoldenValidRow(RowId("r3"), {"id": 3, "sku": "C-300", "amount_cents": 0}),
+        GoldenValidRow(RowId("r4"), {"id": 4, "sku": "D-400", "amount_cents": 9900}),
     ),
     expected_quarantined=(),
 )
 FIXTURE_1_ACTUAL = PipelineOutput(
     fixture_id=FixtureId("fix_01_nominal_zero_defect"),
     actual_valid=(
-        ActualValidRow(
-            RowId("r1"), {"id": 1, "sku": "A-100", "amount_cents": 1250}
-        ),
-        ActualValidRow(
-            RowId("r2"), {"id": 2, "sku": "B-200", "amount_cents": 3000}
-        ),
-        ActualValidRow(
-            RowId("r3"), {"id": 3, "sku": "C-300", "amount_cents": 0}
-        ),
-        ActualValidRow(
-            RowId("r4"), {"id": 4, "sku": "D-400", "amount_cents": 9900}
-        ),
+        ActualValidRow(RowId("r1"), {"id": 1, "sku": "A-100", "amount_cents": 1250}),
+        ActualValidRow(RowId("r2"), {"id": 2, "sku": "B-200", "amount_cents": 3000}),
+        ActualValidRow(RowId("r3"), {"id": 3, "sku": "C-300", "amount_cents": 0}),
+        ActualValidRow(RowId("r4"), {"id": 4, "sku": "D-400", "amount_cents": 9900}),
     ),
     actual_quarantined=(),
 )
@@ -69,15 +53,9 @@ FIXTURE_1_ACTUAL = PipelineOutput(
 FIXTURE_2_GOLDEN = GoldenFixture(
     fixture_id=FixtureId("fix_02_clean_defect_catch"),
     expected_valid=(
-        GoldenValidRow(
-            RowId("r1"), {"id": 1, "email": "alice@example.com", "age": 30}
-        ),
-        GoldenValidRow(
-            RowId("r2"), {"id": 2, "email": "bob@example.com", "age": 42}
-        ),
-        GoldenValidRow(
-            RowId("r3"), {"id": 3, "email": "carol@example.com", "age": 25}
-        ),
+        GoldenValidRow(RowId("r1"), {"id": 1, "email": "alice@example.com", "age": 30}),
+        GoldenValidRow(RowId("r2"), {"id": 2, "email": "bob@example.com", "age": 42}),
+        GoldenValidRow(RowId("r3"), {"id": 3, "email": "carol@example.com", "age": 25}),
     ),
     expected_quarantined=(
         GoldenDefectRow(
@@ -100,15 +78,9 @@ FIXTURE_2_GOLDEN = GoldenFixture(
 FIXTURE_2_ACTUAL = PipelineOutput(
     fixture_id=FixtureId("fix_02_clean_defect_catch"),
     actual_valid=(
-        ActualValidRow(
-            RowId("r1"), {"id": 1, "email": "alice@example.com", "age": 30}
-        ),
-        ActualValidRow(
-            RowId("r2"), {"id": 2, "email": "bob@example.com", "age": 42}
-        ),
-        ActualValidRow(
-            RowId("r3"), {"id": 3, "email": "carol@example.com", "age": 25}
-        ),
+        ActualValidRow(RowId("r1"), {"id": 1, "email": "alice@example.com", "age": 30}),
+        ActualValidRow(RowId("r2"), {"id": 2, "email": "bob@example.com", "age": 42}),
+        ActualValidRow(RowId("r3"), {"id": 3, "email": "carol@example.com", "age": 25}),
     ),
     actual_quarantined=(RowId("r4"), RowId("r5"), RowId("r6")),
 )
@@ -148,18 +120,10 @@ FIXTURE_3_ACTUAL = PipelineOutput(
 FIXTURE_4_GOLDEN = GoldenFixture(
     fixture_id=FixtureId("fix_04_silent_semantic_corruption"),
     expected_valid=(
-        GoldenValidRow(
-            RowId("r1"), {"id": 1, "price": "19.99", "currency": "USD"}
-        ),
-        GoldenValidRow(
-            RowId("r2"), {"id": 2, "price": "45.00", "currency": "EUR"}
-        ),
-        GoldenValidRow(
-            RowId("r3"), {"id": 3, "price": "12.50", "currency": "USD"}
-        ),
-        GoldenValidRow(
-            RowId("r4"), {"id": 4, "price": "8.75", "currency": "GBP"}
-        ),
+        GoldenValidRow(RowId("r1"), {"id": 1, "price": "19.99", "currency": "USD"}),
+        GoldenValidRow(RowId("r2"), {"id": 2, "price": "45.00", "currency": "EUR"}),
+        GoldenValidRow(RowId("r3"), {"id": 3, "price": "12.50", "currency": "USD"}),
+        GoldenValidRow(RowId("r4"), {"id": 4, "price": "8.75", "currency": "GBP"}),
     ),
     expected_quarantined=(
         GoldenDefectRow(
@@ -172,18 +136,10 @@ FIXTURE_4_GOLDEN = GoldenFixture(
 FIXTURE_4_ACTUAL = PipelineOutput(
     fixture_id=FixtureId("fix_04_silent_semantic_corruption"),
     actual_valid=(
-        ActualValidRow(
-            RowId("r1"), {"id": 1, "price": "19.99", "currency": "USD"}
-        ),
-        ActualValidRow(
-            RowId("r2"), {"id": 2, "price": "45.00", "currency": "USD"}
-        ),
-        ActualValidRow(
-            RowId("r3"), {"id": 3, "price": "12.5", "currency": "USD"}
-        ),
-        ActualValidRow(
-            RowId("r4"), {"id": 4, "price": "8.75", "currency": "GBP"}
-        ),
+        ActualValidRow(RowId("r1"), {"id": 1, "price": "19.99", "currency": "USD"}),
+        ActualValidRow(RowId("r2"), {"id": 2, "price": "45.00", "currency": "USD"}),
+        ActualValidRow(RowId("r3"), {"id": 3, "price": "12.5", "currency": "USD"}),
+        ActualValidRow(RowId("r4"), {"id": 4, "price": "8.75", "currency": "GBP"}),
     ),
     actual_quarantined=(RowId("r5"),),
 )
@@ -424,9 +380,7 @@ def test_missing_unexpected_duplicate_and_zero_division_guards() -> None:
             GoldenValidRow(RowId("r1"), {"v": 1}),
             GoldenValidRow(RowId("r2"), {"v": 2}),
         ),
-        expected_quarantined=(
-            GoldenDefectRow(RowId("r3"), DefectClass("BAD_ROW")),
-        ),
+        expected_quarantined=(GoldenDefectRow(RowId("r3"), DefectClass("BAD_ROW")),),
     )
     actual = PipelineOutput(
         fixture_id=FixtureId("fix_accounting"),
@@ -463,9 +417,7 @@ def test_missing_unexpected_duplicate_and_zero_division_guards() -> None:
         GoldenFixture(
             fixture_id=FixtureId("dropped_defect"),
             expected_valid=(GoldenValidRow(RowId("r1"), {"v": 1}),),
-            expected_quarantined=(
-                GoldenDefectRow(RowId("r2"), DefectClass("BAD")),
-            ),
+            expected_quarantined=(GoldenDefectRow(RowId("r2"), DefectClass("BAD")),),
         ),
         PipelineOutput(
             fixture_id=FixtureId("dropped_defect"),
@@ -506,9 +458,7 @@ def test_strict_class_coverage_and_defensive_immutability() -> None:
         v.code for v in strict_report.violations
     }
 
-    source_dict: dict[str, str | int | float | bool | Decimal | None] = {
-        "k": "orig"
-    }
+    source_dict: dict[str, str | int | float | bool | Decimal | None] = {"k": "orig"}
     row = GoldenValidRow(RowId("r1"), source_dict)
     source_dict["k"] = "mutated"
     assert row.fields["k"] == "orig"
@@ -573,9 +523,7 @@ def test_json_loader_protocol_and_atomic_report_writer(tmp_path: Path) -> None:
     loaded = loader.load_fixture(FixtureId("fix_02_clean_defect_catch"))
     assert len(loaded.expected_valid) == 1
     assert len(loaded.expected_quarantined) == 1
-    assert loaded.expected_quarantined[0].defect_class == DefectClass(
-        "INVALID_EMAIL"
-    )
+    assert loaded.expected_quarantined[0].defect_class == DefectClass("INVALID_EMAIL")
 
     with pytest.raises(ValueError, match="Unsafe fixture_id"):
         loader.load_fixture(FixtureId("../escape"))

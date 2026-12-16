@@ -28,9 +28,7 @@ def _parse_fields(raw: object, context: str) -> dict[str, FieldValue]:
         if not isinstance(key, str):
             raise ValueError(f"{context} keys must be strings")
         if value is not None and not isinstance(value, str | int | float | bool):
-            raise ValueError(
-                f"{context}.{key} has unsupported field value type"
-            )
+            raise ValueError(f"{context}.{key} has unsupported field value type")
         parsed[key] = value
     return parsed
 
@@ -69,9 +67,7 @@ class JsonGoldenFixtureLoader:
         raw_valid = raw_data.get("expected_valid", [])
         raw_quar = raw_data.get("expected_quarantined", [])
         if not isinstance(raw_valid, list) or not isinstance(raw_quar, list):
-            raise ValueError(
-                "expected_valid and expected_quarantined must be lists"
-            )
+            raise ValueError("expected_valid and expected_quarantined must be lists")
 
         expected_valid: list[GoldenValidRow] = []
         for idx, item in enumerate(raw_valid):
@@ -80,25 +76,18 @@ class JsonGoldenFixtureLoader:
             row_id = item.get("row_id")
             if not isinstance(row_id, str):
                 raise ValueError(f"expected_valid[{idx}].row_id must be str")
-            fields = _parse_fields(
-                item.get("fields"), f"expected_valid[{idx}].fields"
-            )
-            expected_valid.append(
-                GoldenValidRow(row_id=RowId(row_id), fields=fields)
-            )
+            fields = _parse_fields(item.get("fields"), f"expected_valid[{idx}].fields")
+            expected_valid.append(GoldenValidRow(row_id=RowId(row_id), fields=fields))
 
         expected_quarantined: list[GoldenDefectRow] = []
         for idx, item in enumerate(raw_quar):
             if not isinstance(item, dict):
-                raise ValueError(
-                    f"expected_quarantined[{idx}] must be an object"
-                )
+                raise ValueError(f"expected_quarantined[{idx}] must be an object")
             row_id = item.get("row_id")
             defect_class = item.get("defect_class")
             if not isinstance(row_id, str) or not isinstance(defect_class, str):
                 raise ValueError(
-                    f"expected_quarantined[{idx}] requires str row_id and "
-                    "defect_class"
+                    f"expected_quarantined[{idx}] requires str row_id and defect_class"
                 )
             raw_fields = _parse_fields(
                 item.get("raw_fields", {}),
@@ -155,9 +144,7 @@ def write_effectiveness_report_json(
             "semantic_preservation_expected": str(
                 metrics.semantic_preservation_expected
             ),
-            "semantic_preservation_passed": str(
-                metrics.semantic_preservation_passed
-            ),
+            "semantic_preservation_passed": str(metrics.semantic_preservation_passed),
         },
         "passed": report.passed,
         "violations": [
@@ -170,9 +157,7 @@ def write_effectiveness_report_json(
                 ),
                 "message": violation.message,
                 "row_id": (
-                    str(violation.row_id)
-                    if violation.row_id is not None
-                    else None
+                    str(violation.row_id) if violation.row_id is not None else None
                 ),
                 "severity": violation.severity.value,
             }

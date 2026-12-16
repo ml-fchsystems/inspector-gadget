@@ -152,9 +152,7 @@ def append_audit_jsonl(
     ledger_path.parent.mkdir(parents=True, exist_ok=True)
     payload = serialize_verdict_payload(verdict)
     payload_sha256 = sha256_jcs_digest(payload)
-    hash_alg = (
-        "jcs-hmac-sha256-v1" if hmac_key is not None else "jcs-sha256-v1"
-    )
+    hash_alg = "jcs-hmac-sha256-v1" if hmac_key is not None else "jcs-sha256-v1"
 
     with open(ledger_path, "a+", encoding="utf-8") as fh:
         fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
@@ -168,16 +166,12 @@ def append_audit_jsonl(
                 seq = 0
                 prev_hash = _GENESIS_PREV_HASH
             else:
-                last_obj = json.loads(
-                    lines[-1], parse_constant=_reject_json_constant
-                )
+                last_obj = json.loads(lines[-1], parse_constant=_reject_json_constant)
                 if not isinstance(last_obj, dict):
                     raise ValueError("Corrupt ledger: last entry is not object")
                 last_seq = last_obj.get("seq")
                 last_hash = last_obj.get("curr_hash")
-                if type(last_seq) is not int or not isinstance(
-                    last_hash, str
-                ):
+                if type(last_seq) is not int or not isinstance(last_hash, str):
                     raise ValueError("Corrupt ledger: missing seq or curr_hash")
                 seq = last_seq + 1
                 prev_hash = last_hash
@@ -213,10 +207,7 @@ def verify_audit_jsonl(
     hmac_key: bytes | None = None,
 ) -> AuditVerificationResult:
     if not ledger_path.exists():
-        if (
-            expected_head_hash is not None
-            and expected_head_hash != _GENESIS_PREV_HASH
-        ):
+        if expected_head_hash is not None and expected_head_hash != _GENESIS_PREV_HASH:
             return AuditVerificationResult(
                 valid=False,
                 event_count=0,
@@ -230,9 +221,7 @@ def verify_audit_jsonl(
             head_hash=_GENESIS_PREV_HASH,
         )
 
-    expected_alg = (
-        "jcs-hmac-sha256-v1" if hmac_key is not None else "jcs-sha256-v1"
-    )
+    expected_alg = "jcs-hmac-sha256-v1" if hmac_key is not None else "jcs-sha256-v1"
 
     with open(ledger_path, encoding="utf-8") as fh:
         fcntl.flock(fh.fileno(), fcntl.LOCK_SH)
@@ -243,10 +232,7 @@ def verify_audit_jsonl(
 
     lines = [line for line in raw_lines if line.strip()]
     if not lines:
-        if (
-            expected_head_hash is not None
-            and expected_head_hash != _GENESIS_PREV_HASH
-        ):
+        if expected_head_hash is not None and expected_head_hash != _GENESIS_PREV_HASH:
             return AuditVerificationResult(
                 valid=False,
                 event_count=0,
@@ -308,9 +294,7 @@ def verify_audit_jsonl(
                 event_count=idx,
                 head_hash=expected_prev_hash,
                 first_corrupt_seq=idx,
-                error_reason=(
-                    f"Sequence mismatch at index {idx}: got {entry['seq']}."
-                ),
+                error_reason=(f"Sequence mismatch at index {idx}: got {entry['seq']}."),
             )
 
         if entry["prev_hash"] != expected_prev_hash:
@@ -353,9 +337,7 @@ def verify_audit_jsonl(
                 first_corrupt_seq=idx,
                 error_reason=f"Payload canonicalization failed at seq {idx}: {exc}",
             )
-        if not isinstance(
-            entry["payload_sha256"], str
-        ) or not hmac.compare_digest(
+        if not isinstance(entry["payload_sha256"], str) or not hmac.compare_digest(
             entry["payload_sha256"], recomputed_payload_digest
         ):
             return AuditVerificationResult(
@@ -375,9 +357,7 @@ def verify_audit_jsonl(
                 if isinstance(norm_inputs, dict)
                 else None
             )
-            verdict_body = {
-                k: v for k, v in payload.items() if k != "verdict_digest"
-            }
+            verdict_body = {k: v for k, v in payload.items() if k != "verdict_digest"}
             expected_inner_verdict = sha256_jcs_digest(verdict_body)
         except ValueError as exc:
             return AuditVerificationResult(
@@ -401,9 +381,7 @@ def verify_audit_jsonl(
                 first_corrupt_seq=idx,
                 error_reason=f"Inner input_digest mismatch at seq {idx}.",
             )
-        if not isinstance(
-            inner_verdict_digest, str
-        ) or not hmac.compare_digest(
+        if not isinstance(inner_verdict_digest, str) or not hmac.compare_digest(
             inner_verdict_digest, expected_inner_verdict
         ):
             return AuditVerificationResult(

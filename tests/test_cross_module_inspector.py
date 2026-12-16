@@ -91,9 +91,7 @@ def test_tc01_nominal_healthy_baseline() -> None:
 
 def test_tc02_quarantine_masked_efficiency_gaming() -> None:
     verdict = inspect_cross_module(
-        reliability=ReliabilityReport(
-            ok=True, violations=(), quarantined_count=50
-        ),
+        reliability=ReliabilityReport(ok=True, violations=(), quarantined_count=50),
         efficiency=_EffStub(
             ok=True,
             violations=(),
@@ -124,9 +122,7 @@ def test_tc02_quarantine_masked_efficiency_gaming() -> None:
 
 def test_tc03_budget_surplus_early_exit_and_pr_skew() -> None:
     verdict = inspect_cross_module(
-        reliability=ReliabilityReport(
-            ok=True, violations=(), quarantined_count=10
-        ),
+        reliability=ReliabilityReport(ok=True, violations=(), quarantined_count=10),
         efficiency=_EffStub(
             ok=True,
             violations=(),
@@ -198,9 +194,7 @@ def test_tc04_upstream_reliability_hard_fail_missing_denominator() -> None:
 
 def test_tc05_domain_integrity_nan_and_count_overflow() -> None:
     verdict = inspect_cross_module(
-        reliability=ReliabilityReport(
-            ok=True, violations=(), quarantined_count=120
-        ),
+        reliability=ReliabilityReport(ok=True, violations=(), quarantined_count=120),
         efficiency=_EffStub(
             ok=True,
             violations=(),
@@ -284,10 +278,10 @@ def test_rfc8785_jcs_numbers_utf16_key_order_and_rejections() -> None:
 
     # RFC 8785 Section 3.2.3 UTF-16 code-unit ordering: U+1F600 precedes U+E000
     mixed_keys = {
-        "\uE000": "pua",
-        "\U0001F600": "emoji",
-        "\uFB33": "hebrew",
-        "\u20AC": "euro",
+        "\ue000": "pua",
+        "\U0001f600": "emoji",
+        "\ufb33": "hebrew",
+        "\u20ac": "euro",
         "1": "one",
         "\r": "cr",
     }
@@ -385,9 +379,7 @@ def test_inspector_io_verdict_json_and_tamper_evident_audit_chain(
         context=InspectionContext(run_id="run-001", total_records=1000),
     )
     v2 = inspect_cross_module(
-        reliability=ReliabilityReport(
-            ok=True, violations=(), quarantined_count=120
-        ),
+        reliability=ReliabilityReport(ok=True, violations=(), quarantined_count=120),
         efficiency=_EffStub(
             ok=True,
             violations=(),
@@ -463,9 +455,7 @@ def test_inspector_io_verdict_json_and_tamper_evident_audit_chain(
         is True
     )
     assert (
-        verify_audit_jsonl(
-            hmac_ledger, hmac_key=bytes(reversed(range(32)))
-        ).valid
+        verify_audit_jsonl(hmac_ledger, hmac_key=bytes(reversed(range(32)))).valid
         is False
     )
 
@@ -477,9 +467,7 @@ def test_count_overflow_context_validation_and_jcs_fuzz(tmp_path: Path) -> None:
         InspectionContext(run_id="ok", policy_version="")
 
     overflow_verdict = inspect_cross_module(
-        reliability=ReliabilityReport(
-            ok=True, violations=(), quarantined_count=2**60
-        ),
+        reliability=ReliabilityReport(ok=True, violations=(), quarantined_count=2**60),
         efficiency=_EffStub(
             ok=True,
             violations=(),
@@ -510,7 +498,7 @@ def test_count_overflow_context_validation_and_jcs_fuzz(tmp_path: Path) -> None:
             "a": rng.uniform(-1e12, 1e12),
             "😀": rng.randint(-10_000_000, 10_000_000),
             "": [0.0, -0.0, 1e-7, 1e21, rng.choice([True, False, None])],
-            "nested": {"b": rng.uniform(-1e-5, 1e-5), "s": "line\n\t\"quote\""},
+            "nested": {"b": rng.uniform(-1e-5, 1e-5), "s": 'line\n\t"quote"'},
         }
         encoded = canonicalize_jcs(sample)
         assert canonicalize_jcs(json.loads(encoded.decode("utf-8"))) == encoded
@@ -569,9 +557,7 @@ def test_remaining_violation_codes_thresholds_and_hostile_ledgers(
 
     # XMI-QRN-102 + XMI-EFF-001 + XMI-EFX-001 (FAIL)
     fail_verdict = inspect_cross_module(
-        reliability=ReliabilityReport(
-            ok=True, violations=(), quarantined_count=150
-        ),
+        reliability=ReliabilityReport(ok=True, violations=(), quarantined_count=150),
         efficiency=_EffStub(
             ok=False,
             violations=("budget_breach",),

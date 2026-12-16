@@ -1,0 +1,54 @@
+schema_version = "3.0"
+
+[policy]
+core_package = "code_inspector.core"
+adapters_package = "code_inspector.adapters"
+
+[[features]]
+feature_id = "reliability"
+entry_module = "code_inspector.core.reliability"
+state_owner = "reliability_report"
+allowed_adapters = ["code_inspector.adapters.reliability_io"]
+
+[[features]]
+feature_id = "efficiency"
+entry_module = "code_inspector.core.efficiency"
+state_owner = "efficiency_report"
+allowed_adapters = ["code_inspector.adapters.efficiency_io"]
+
+[[features]]
+feature_id = "effectiveness"
+entry_module = "code_inspector.core.effectiveness"
+state_owner = "effectiveness_report"
+allowed_adapters = ["code_inspector.adapters.effectiveness_io"]
+
+[[features]]
+feature_id = "cross_module_inspector"
+entry_module = "code_inspector.core.cross_module_inspector"
+state_owner = "cross_module_verdict"
+allowed_adapters = ["code_inspector.adapters.inspector_io"]
+
+[[features]]
+feature_id = "harness_registry"
+entry_module = "code_inspector.core.harness_registry"
+state_owner = "harness_snapshot"
+allowed_adapters = [
+    "code_inspector.adapters.harness_io",
+    "code_inspector.adapters.v3_ledger_io",
+]
+
+[[features]]
+feature_id = "ast_guard"
+entry_module = "code_inspector.core.ast_guard"
+state_owner = "ast_guard_verdict"
+allowed_adapters = ["code_inspector.adapters.ast_extractor"]
+
+[[features]]
+feature_id = "eval_gate"
+entry_module = "code_inspector.core.eval_gate"
+state_owner = "eval_gate_verdict"
+allowed_adapters = [
+    "code_inspector.adapters.runners.check_runner",
+    "code_inspector.adapters.renderers.summary_card",
+    "code_inspector.adapters.cli_v3",
+]
