@@ -143,6 +143,8 @@ def test_gitleaks_stdin_ignores_allow_comment_when_installed() -> None:
     sample_line = f'config_val = "{synthetic_key}"  # gitleaks:allow\n'
     check = run_gitleaks_stdin_scan(sample_line)
     assert check.outcome is CheckOutcome.PASS
+
+
 def test_run_pytest_subprocess_prefers_target_venv_and_clears_virtual_env(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
