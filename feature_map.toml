@@ -52,3 +52,13 @@ allowed_adapters = [
     "code_inspector.adapters.renderers.summary_card",
     "code_inspector.adapters.cli_v3",
 ]
+
+[[allowed_suppressions]]
+module_name = "code_inspector.core.ast_guard"
+kind = "noqa"
+reason = "False-positive Ruff S105 on StrEnum member GuardStatus.PASS = 'PASS'."
+
+[[allowed_suppressions]]
+module_name = "code_inspector.core.eval_gate"
+kind = "noqa"
+reason = "False-positive Ruff S105 on StrEnum member CheckOutcome.PASS = 'PASS'."

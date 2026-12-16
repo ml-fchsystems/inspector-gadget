@@ -194,6 +194,21 @@ def parse_and_verify_junit_xml(
     )
 
 
+def _resolve_target_python(
+    resolved_root: Path,
+    python_executable: str | None,
+) -> str:
+    if python_executable is not None:
+        return python_executable
+    for candidate in (
+        resolved_root / ".venv" / "bin" / "python",
+        resolved_root / ".venv" / "Scripts" / "python.exe",
+    ):
+        if candidate.is_file():
+            return str(candidate)
+    return sys.executable
+
+
 def run_pytest_subprocess(
     repo_root: Path,
     *,
@@ -208,7 +223,7 @@ def run_pytest_subprocess(
     junit_xml_path.parent.mkdir(parents=True, exist_ok=True)
 
     before_hashes = snapshot_directory_hashes(resolved_root, integrity_dirs)
-    exe = python_executable if python_executable is not None else sys.executable
+    exe = _resolve_target_python(resolved_root, python_executable)
     cmd = [
         exe,
         "-m",
@@ -217,6 +232,7 @@ def run_pytest_subprocess(
         *pytest_args,
     ]
     env = dict(os.environ)
+    env.pop("VIRTUAL_ENV", None)
     env["NO_COLOR"] = "1"
 
     try:
@@ -291,6 +307,7 @@ def run_command_check(
     evidence_ref: str = "",
 ) -> EvalCheck:
     env = dict(os.environ)
+    env.pop("VIRTUAL_ENV", None)
     env["NO_COLOR"] = "1"
     try:
         completed = subprocess.run(

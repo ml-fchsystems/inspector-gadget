@@ -1,4 +1,5 @@
 import shutil
+import sys
 from pathlib import Path
 
 import pytest
@@ -142,3 +143,30 @@ def test_gitleaks_stdin_ignores_allow_comment_when_installed() -> None:
     sample_line = f'config_val = "{synthetic_key}"  # gitleaks:allow\n'
     check = run_gitleaks_stdin_scan(sample_line)
     assert check.outcome is CheckOutcome.PASS
+def test_run_pytest_subprocess_prefers_target_venv_and_clears_virtual_env(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    venv_python = tmp_path / ".venv" / "bin" / "python"
+    venv_python.parent.mkdir(parents=True)
+    venv_python.write_text(
+        f'#!/bin/sh\nexport TARGET_VENV_MARKER=1\nexec "{sys.executable}" "$@"\n',
+        encoding="utf-8",
+    )
+    venv_python.chmod(0o700)
+
+    tests_dir = tmp_path / "tests"
+    tests_dir.mkdir()
+    (tests_dir / "test_target_env.py").write_text(
+        "import os\n\n"
+        "def test_uses_target_venv() -> None:\n"
+        '    assert os.environ.get("TARGET_VENV_MARKER") == "1"\n'
+        '    assert "VIRTUAL_ENV" not in os.environ\n',
+        encoding="utf-8",
+    )
+
+    monkeypatch.setenv("VIRTUAL_ENV", "/fake/inspector/.venv")
+    run = run_pytest_subprocess(tmp_path, junit_xml_path=tmp_path / "j.xml")
+    assert run.exit_code == 0
+    assert run.collected == 1
+    assert run.check.outcome is CheckOutcome.PASS

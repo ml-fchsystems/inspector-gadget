@@ -3,19 +3,22 @@ import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum, auto
+from types import MappingProxyType
 from typing import Any, Protocol, runtime_checkable
 
 SCHEMA_VERSION = "1.0.0"
 _MAX_SAFE_JCS_INT = 9_007_199_254_740_991
-_JCS_ESCAPES: dict[str, str] = {
-    '"': '\\"',
-    "\\": "\\\\",
-    "\b": "\\b",
-    "\t": "\\t",
-    "\n": "\\n",
-    "\f": "\\f",
-    "\r": "\\r",
-}
+_JCS_ESCAPES: Mapping[str, str] = MappingProxyType(
+    {
+        '"': '\\"',
+        "\\": "\\\\",
+        "\b": "\\b",
+        "\t": "\\t",
+        "\n": "\\n",
+        "\f": "\\f",
+        "\r": "\\r",
+    }
+)
 
 
 class Verdict(StrEnum):
