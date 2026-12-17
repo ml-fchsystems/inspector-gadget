@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from code_inspector.adapters.cli_v3 import run_v3_cli
 from code_inspector.adapters.runners.check_runner import (
     parse_and_verify_junit_xml,
     run_gitleaks_stdin_scan,
@@ -172,3 +173,96 @@ def test_run_pytest_subprocess_prefers_target_venv_and_clears_virtual_env(
     assert run.exit_code == 0
     assert run.collected == 1
     assert run.check.outcome is CheckOutcome.PASS
+
+
+def test_run_pytest_subprocess_falls_back_when_target_venv_lacks_pytest(
+    tmp_path: Path,
+) -> None:
+    venv_python = tmp_path / ".venv" / "bin" / "python"
+    venv_python.parent.mkdir(parents=True)
+    venv_python.write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
+    venv_python.chmod(0o700)
+
+    tests_dir = tmp_path / "tests"
+    tests_dir.mkdir()
+    (tests_dir / "test_fallback.py").write_text(
+        "def test_ok() -> None:\n    assert True\n",
+        encoding="utf-8",
+    )
+
+    run = run_pytest_subprocess(tmp_path, junit_xml_path=tmp_path / "j.xml")
+    assert run.exit_code == 0
+    assert run.collected == 1
+    assert run.check.outcome is CheckOutcome.PASS
+
+
+def _make_mini_repo(root: Path, *, passing: bool) -> None:
+    (root / "src" / "demo_pkg" / "core").mkdir(parents=True)
+    (root / "src" / "demo_pkg" / "adapters").mkdir(parents=True)
+    (root / "tests").mkdir(parents=True)
+    (root / "pyproject.toml").write_text('[project]\nname = "demo"\n', encoding="utf-8")
+    (root / "AGENTS.md").write_text("# Demo\n", encoding="utf-8")
+    (root / "src" / "demo_pkg" / "__init__.py").write_text("", encoding="utf-8")
+    (root / "src" / "demo_pkg" / "core" / "__init__.py").write_text(
+        "", encoding="utf-8"
+    )
+    (root / "src" / "demo_pkg" / "adapters" / "__init__.py").write_text(
+        "", encoding="utf-8"
+    )
+    (root / "src" / "demo_pkg" / "core" / "ops.py").write_text(
+        "def add(a: int, b: int) -> int:\n    return a + b\n",
+        encoding="utf-8",
+    )
+    (root / "feature_map.toml").write_text(
+        'schema_version = "3.0"\n\n'
+        "[policy]\n"
+        'core_package = "demo_pkg.core"\n'
+        'adapters_package = "demo_pkg.adapters"\n\n'
+        "[[features]]\n"
+        'feature_id = "ops"\n'
+        'entry_module = "demo_pkg.core.ops"\n'
+        'state_owner = "ops_state"\n'
+        "allowed_adapters = []\n",
+        encoding="utf-8",
+    )
+    assertion = "assert 1 + 1 == 2" if passing else "assert 1 + 1 == 3"
+    (root / "tests" / "test_ops.py").write_text(
+        f"def test_case() -> None:\n    {assertion}\n",
+        encoding="utf-8",
+    )
+
+
+def test_cli_v3_batch_scan_dir_and_batch_root(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    workspace = tmp_path / "workspace"
+    repo_ok = workspace / "repo_ok"
+    repo_bad = workspace / "repo_bad"
+    ignored = workspace / "ignored_meta"
+    _make_mini_repo(repo_ok, passing=True)
+    _make_mini_repo(repo_bad, passing=False)
+    ignored.mkdir(parents=True)
+    (ignored / "pyproject.toml").write_text(
+        '[project]\nname = "meta"\n', encoding="utf-8"
+    )
+
+    rc_mixed = run_v3_cli(["--scan-dir", str(workspace), "--skip-external-tools"])
+    out_mixed = capsys.readouterr().out
+    assert rc_mixed == 1
+    assert "1/2 repos ready | exit=1" in out_mixed
+    assert "| repo_ok | READY |" in out_mixed
+    assert "| repo_bad | BLOCKED |" in out_mixed
+    assert "ignored_meta" not in out_mixed
+
+    rc_ok = run_v3_cli(["--batch-root", str(repo_ok), "--skip-external-tools"])
+    out_ok = capsys.readouterr().out
+    assert rc_ok == 0
+    assert "[READY] code-inspector v3 batch | 1/1 repos ready | exit=0" in out_ok
+
+    empty_dir = tmp_path / "empty_ws"
+    empty_dir.mkdir()
+    rc_empty = run_v3_cli(["--scan-dir", str(empty_dir), "--skip-external-tools"])
+    out_empty = capsys.readouterr().out
+    assert rc_empty == 1
+    assert "0 repositories discovered" in out_empty

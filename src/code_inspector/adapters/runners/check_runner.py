@@ -194,6 +194,24 @@ def parse_and_verify_junit_xml(
     )
 
 
+def _python_has_pytest(candidate: Path) -> bool:
+    env = dict(os.environ)
+    env.pop("VIRTUAL_ENV", None)
+    try:
+        probe = subprocess.run(
+            [str(candidate), "-c", "import pytest"],
+            env=env,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=False,
+            timeout=10,
+        )
+    except OSError, subprocess.SubprocessError:
+        return False
+    return probe.returncode == 0
+
+
 def _resolve_target_python(
     resolved_root: Path,
     python_executable: str | None,
@@ -204,7 +222,7 @@ def _resolve_target_python(
         resolved_root / ".venv" / "bin" / "python",
         resolved_root / ".venv" / "Scripts" / "python.exe",
     ):
-        if candidate.is_file():
+        if candidate.is_file() and _python_has_pytest(candidate):
             return str(candidate)
     return sys.executable
 
